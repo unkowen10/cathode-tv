@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cathode · Retro TV Audio Visualizer</title>
+<meta name="description" content="A retro TV that listens. Audio-reactive CRT visuals when sound plays, analog static when it goes quiet. Concept demo for a Garuda Linux desktop background.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div class="grain" aria-hidden="true"></div>
+
+<header class="nav">
+  <div class="brand">
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+      <rect x="2.5" y="6" width="19" height="13" rx="3"/>
+      <path d="M8 2.5 12 6l4-3.5"/>
+      <path d="M6.5 12.5h3l1.5-3 2 6 1.5-3h3" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <span>CATHODE</span>
+  </div>
+  <div class="pill-badge"><i class="live-dot"></i>GARUDA DESKTOP CONCEPT</div>
+</header>
+
+<main>
+  <section class="hero">
+    <p class="eyebrow">AUDIO-REACTIVE WALLPAPER · CONCEPT DEMO</p>
+    <h1>Your desktop,<br>on <span class="grad">channel 03.</span></h1>
+    <p class="sub">A retro TV that listens. When any app plays sound, the screen comes alive.
+       When everything goes quiet, it fades back to analog static.</p>
+  </section>
+
+  <section class="stage">
+    <div class="tv" id="tv">
+      <div class="tv-vents" aria-hidden="true"></div>
+      <div class="tv-face">
+        <div class="screen-bezel">
+          <div class="screen" id="screen">
+            <canvas id="crt"></canvas>
+            <div class="rgb-mask" aria-hidden="true"></div>
+            <div class="scanlines" aria-hidden="true"></div>
+            <div class="glass" aria-hidden="true"></div>
+            <div class="osd" id="osd">
+              <span class="osd-ch" id="osdCh">CH --</span>
+              <span class="osd-src" id="osdSrc">STANDBY</span>
+            </div>
+          </div>
+        </div>
+        <aside class="tv-side">
+          <div class="side-label">CATHODE CR-77</div>
+          <div class="grille" aria-hidden="true"></div>
+          <div class="knob-row">
+            <button class="knob" id="knobMode" title="Picture mode" aria-label="Cycle picture mode"><i></i></button>
+            <span class="knob-cap">MODE</span>
+          </div>
+          <div class="knob-row">
+            <button class="knob" id="knobPower" title="Power" aria-label="Power"><i></i></button>
+            <span class="knob-cap">POWER</span>
+          </div>
+          <div class="led" id="led" aria-hidden="true"></div>
+        </aside>
+      </div>
+      <div class="tv-legs" aria-hidden="true"><i></i><i></i></div>
+    </div>
+  </section>
+
+  <section class="controls">
+    <div class="ctl-group">
+      <span class="ctl-label">STATE</span>
+      <div class="pills" role="group" aria-label="Signal source">
+        <button class="ctl" id="btnIdle">IDLE · STATIC</button>
+        <button class="ctl" id="btnDemo">DEMO TRACK</button>
+        <button class="ctl" id="btnMic">MIC INPUT</button>
+      </div>
+    </div>
+    <div class="ctl-group">
+      <span class="ctl-label">PICTURE</span>
+      <div class="pills" role="group" aria-label="Picture mode">
+        <button class="ctl" data-mode="mix">MIX</button>
+        <button class="ctl" data-mode="bars">SPECTRUM</button>
+        <button class="ctl" data-mode="scope">SCOPE</button>
+      </div>
+    </div>
+    <p class="ctl-hint" id="hint">Press DEMO TRACK to wake the set. Audio starts after your click, browser rules.</p>
+  </section>
+
+  <section class="cards">
+    <article class="card">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+        <path d="M4 10v4h3l5 4V6l-5 4H4z" stroke-linejoin="round"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" stroke-linecap="round"/>
+      </svg>
+      <h2>Listens to everything</h2>
+      <p>Spotify, a video, a game. If an app makes sound, the picture reacts. Spectrum, waveform, or both at once.</p>
+    </article>
+    <article class="card">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+        <rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 12h2l1-2 2 4 1-2h4" stroke-linecap="round" stroke-linejoin="round" opacity=".0"/><path d="M6 9l2 2-2 2M11 9l2 2-2 2M16 9l2 2-2 2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <h2>Idle goes analog</h2>
+      <p>Silence means snow. Real analog-style static with rolling bands and sync slips, never a dead black rectangle.</p>
+    </article>
+    <article class="card">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+        <path d="M12 3 4 7v5c0 4.5 3.4 7.8 8 9 4.6-1.2 8-4.5 8-9V7l-8-4z" stroke-linejoin="round"/><path d="M8.5 12l2.4 2.4L15.5 10" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <h2>Built for Garuda</h2>
+      <p>This page is the look prototype. The desktop version captures the PipeWire monitor and runs as a live KDE wallpaper.</p>
+    </article>
+  </section>
+</main>
+
+<footer class="foot">
+  <span>Concept demo. Not affiliated with Garuda Linux.</span>
+  <span>Designed &amp; built by Tito Sumo</span>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
