@@ -4,6 +4,7 @@
 
   const canvas = document.getElementById('crt');
   const ctx = canvas.getContext('2d');
+  const art = document.getElementById('art');
   const screen = document.getElementById('screen');
   const osd = document.getElementById('osd');
   const osdCh = document.getElementById('osdCh');
@@ -22,9 +23,16 @@
   const S = {
     power: false,          // tv on/off
     source: 'idle',        // idle | demo | mic
-    mode: 'mix',           // mix | bars | scope
+    mode: 'art',           // art | meter | spectrum
     knobRot: 0,
   };
+
+  const NOW_PLAYING = {
+    demo: { img: 'img/album-art.jpg', ch: 'CH 03', title: 'DESERT FREQUENCY · CATHODE' },
+    mic:  { img: 'img/onair.jpg',     ch: 'CH 04', title: 'LIVE INPUT · ON AIR' },
+  };
+  // preload artwork so a channel switch never shows a dark screen
+  for (const k in NOW_PLAYING) { const im = new Image(); im.src = NOW_PLAYING[k].img; }
 
   /* ---------- canvas sizing ---------- */
   let W = 0, H = 0, DPR = 1;
@@ -223,64 +231,96 @@
   /* ---------- visuals ---------- */
   const BAR_N = 42;
   const peaks = new Float32Array(BAR_N).fill(0);
-  let lastMode = 'mix';
+  let bassEnergy = 0, artScale = 1;
 
-  function drawBars() {
+  function lowBand() {
     if (!fake) analyser.getByteFrequencyData(freq);
+    let s = 0;
+    for (let i = 2; i < 14; i++) s += freq[i];
+    return s / (12 * 255);
+  }
+
+  function drawArtFrame() {
+    // canvas stays clear over the artwork; beat pulses the image
+    ctx.clearRect(0, 0, W, H);
+    const e = lowBand();
+    bassEnergy = Math.max(e, bassEnergy * 0.90);
+    const target = 1 + bassEnergy * 0.045;
+    artScale += (target - artScale) * 0.35;
+    art.style.transform = 'scale(' + artScale.toFixed(4) + ')';
+  }
+
+  function drawMeterStrip() {
+    // slim spectrum strip along the bottom of the artwork
+    drawArtFrame();
+    const stripH = H * 0.16, padX = W * 0.05, padB = H * 0.045;
+    const bw = (W - padX * 2) / BAR_N;
+    ctx.fillStyle = 'rgba(0,0,0,0.35)';
+    ctx.fillRect(0, H - stripH - padB * 2, W, stripH + padB * 2);
+    const grad = ctx.createLinearGradient(0, H - padB, 0, H - padB - stripH);
+    grad.addColorStop(0, 'rgba(255,196,107,0.95)');
+    grad.addColorStop(1, 'rgba(255,120,60,0.9)');
+    ctx.fillStyle = grad;
+    ctx.shadowColor = 'rgba(255,170,80,0.5)';
+    ctx.shadowBlur = 10 * DPR;
+    for (let i = 0; i < BAR_N; i++) {
+      const idx = Math.floor(Math.pow(i / BAR_N, 1.35) * freq.length * 0.72) + 2;
+      const v = freq[idx] / 255;
+      const h = Math.max(v * stripH, 2 * DPR);
+      const x = padX + i * bw;
+      ctx.fillRect(x + bw * 0.2, H - padB - h, bw * 0.6, h);
+      peaks[i] = Math.max(peaks[i] - 0.014, v);
+      ctx.fillRect(x + bw * 0.2, H - padB - peaks[i] * stripH - 2 * DPR, bw * 0.6, 2 * DPR);
+    }
+    ctx.shadowBlur = 0;
+  }
+
+  function drawSpectrum() {
+    analyserSafeFreq();
     ctx.fillStyle = 'rgba(3,10,12,0.34)';
     ctx.fillRect(0, 0, W, H);
-
     const padX = W * 0.06, padB = H * 0.10, padT = H * 0.14;
     const bw = (W - padX * 2) / BAR_N;
     const grad = ctx.createLinearGradient(0, H - padB, 0, padT);
-    grad.addColorStop(0, 'rgba(53,224,200,0.95)');
-    grad.addColorStop(1, 'rgba(77,124,254,0.95)');
+    grad.addColorStop(0, 'rgba(255,196,107,0.95)');
+    grad.addColorStop(1, 'rgba(255,110,60,0.95)');
     ctx.fillStyle = grad;
-    ctx.shadowColor = 'rgba(53,224,200,0.55)';
+    ctx.shadowColor = 'rgba(255,170,80,0.5)';
     ctx.shadowBlur = 14 * DPR;
-
     for (let i = 0; i < BAR_N; i++) {
-      // sample the musical range (skip the very top bins)
       const idx = Math.floor(Math.pow(i / BAR_N, 1.35) * freq.length * 0.72) + 2;
       const v = freq[idx] / 255;
       const h = Math.max(v * (H - padT - padB), 2 * DPR);
       const x = padX + i * bw;
       ctx.fillRect(x + bw * 0.16, H - padB - h, bw * 0.68, h);
-
-      // peak cap
       peaks[i] = Math.max(peaks[i] - 0.012, v);
       const py = H - padB - peaks[i] * (H - padT - padB);
       ctx.fillRect(x + bw * 0.16, py - 2 * DPR, bw * 0.68, 2 * DPR);
-
-      // reflection
       ctx.save();
       ctx.globalAlpha = 0.14;
       ctx.fillRect(x + bw * 0.16, H - padB + 2 * DPR, bw * 0.68, h * 0.28);
       ctx.restore();
     }
-    ctx.shadowBlur = 0;
-  }
-
-  function drawScope(persist) {
-    if (persist) {
-      ctx.fillStyle = 'rgba(2,8,8,0.22)';
-      ctx.fillRect(0, 0, W, H);
-    }
+    // phosphor trace on top
     if (!fake) analyser.getFloatTimeDomainData(wave);
     ctx.beginPath();
-    const mid = H * 0.5, amp = H * 0.34;
+    const mid = H * 0.42, amp = H * 0.2;
     for (let i = 0; i < wave.length; i++) {
       const x = (i / (wave.length - 1)) * W;
       const y = mid + wave[i] * amp;
       i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
     }
-    ctx.strokeStyle = 'rgba(150,255,210,0.95)';
-    ctx.lineWidth = 2.2 * DPR;
-    ctx.shadowColor = 'rgba(53,224,200,0.8)';
-    ctx.shadowBlur = 12 * DPR;
+    ctx.strokeStyle = 'rgba(255,238,205,0.9)';
+    ctx.lineWidth = 2 * DPR;
+    ctx.shadowColor = 'rgba(255,220,160,0.7)';
+    ctx.shadowBlur = 10 * DPR;
     ctx.stroke();
     ctx.shadowBlur = 0;
   }
+
+  function analyserSafeFreq() { if (!fake) analyser.getByteFrequencyData(freq); }
+
+  let lastMode = 'art';
 
   function drawIdleFrame(now) {
     drawStatic(now);
@@ -322,29 +362,37 @@
   function frame(now) {
     requestAnimationFrame(frame);
     if (!S.power) {
-      ctx.fillStyle = '#020304';
+      art.classList.remove('show');
+      ctx.fillStyle = '#040503';
       ctx.fillRect(0, 0, W, H);
       // faint standby glow
       const g = ctx.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, W * 0.5);
-      g.addColorStop(0, 'rgba(40,50,58,0.12)');
+      g.addColorStop(0, 'rgba(60,54,40,0.14)');
       g.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, W, H);
       return;
     }
     if (S.source === 'idle' || (!analyser && !fake)) {
+      art.classList.remove('show');
       drawIdleFrame(now);
       return;
     }
+    // playing: show the artwork of what is on
     if (S.mode !== lastMode) {
       ctx.fillStyle = '#020a0c'; ctx.fillRect(0, 0, W, H);
       lastMode = S.mode;
     }
     if (fake) fakeData(now);
-    else if (!analyser) { drawIdleFrame(now); return; }
-    if (S.mode === 'bars') drawBars();
-    else if (S.mode === 'scope') { ctx.fillStyle = 'rgba(2,8,8,0.28)'; ctx.fillRect(0, 0, W, H); drawScope(true); }
-    else { drawBars(); drawScope(false); }
+    if (S.mode === 'spectrum') {
+      art.classList.remove('show');
+      art.style.transform = '';
+      drawSpectrum();
+    } else {
+      art.classList.add('show');
+      if (S.mode === 'meter') drawMeterStrip();
+      else drawArtFrame();
+    }
   }
   requestAnimationFrame(frame);
 
@@ -359,15 +407,21 @@
     hint.textContent = !S.power
       ? 'The set is off. Press POWER or pick a source.'
       : S.source === 'idle'
-        ? 'No signal. Just snow, the way it should be.'
+        ? 'Nothing playing. Just snow, the way it should be.'
         : S.source === 'demo'
-          ? 'Demo track playing. Try the picture modes on the right knob.'
-          : 'Mic is live. Play music near your device and watch the screen.';
+          ? 'Demo track on. The screen shows its artwork; the PICTURE knob adds a meter strip.'
+          : 'Mic is live. Play music near your device and the broadcast card stays on.';
+  }
+
+  function osdFor() {
+    if (S.source === 'idle') return { ch: 'CH 03', title: 'NO SIGNAL' };
+    return NOW_PLAYING[S.source];
   }
 
   function powerOn() {
     S.power = true;
-    setOsd('CH 03', S.source === 'idle' ? 'NO SIGNAL' : S.source.toUpperCase(), true);
+    const o = osdFor();
+    setOsd(o.ch, o.title, true);
     refreshUI();
   }
   function powerOff() {
@@ -385,14 +439,16 @@
   btnDemo.addEventListener('click', () => {
     startDemoSynth();
     S.source = 'demo';
-    if (!S.power) powerOn(); else setOsd('CH 03', 'DEMO TRACK', true);
+    art.src = NOW_PLAYING.demo.img;
+    if (!S.power) powerOn(); else setOsd(NOW_PLAYING.demo.ch, NOW_PLAYING.demo.title, true);
     refreshUI();
   });
   btnMic.addEventListener('click', async () => {
     const ok = await startMic();
     if (ok) {
       S.source = 'mic';
-      if (!S.power) powerOn(); else setOsd('CH 04', 'MIC INPUT', true);
+      art.src = NOW_PLAYING.mic.img;
+      if (!S.power) powerOn(); else setOsd(NOW_PLAYING.mic.ch, NOW_PLAYING.mic.title, true);
     } else {
       setOsd('CH 04', 'MIC BLOCKED', true);
       S.source = 'idle';
@@ -400,18 +456,19 @@
     refreshUI();
   });
 
-  const MODES = ['mix', 'bars', 'scope'];
+  const MODES = ['art', 'meter', 'spectrum'];
+  const MODE_LABEL = { art: 'ARTWORK', meter: 'ART + METER', spectrum: 'SPECTRUM' };
   function cycleMode(dir) {
     const i = MODES.indexOf(S.mode);
     S.mode = MODES[(i + dir + MODES.length) % MODES.length];
-    S.knobRot += 45 * dir;
-    if (S.power && S.source !== 'idle') setOsd('CH 03', 'PICTURE: ' + S.mode.toUpperCase());
+    S.knobRot += 60 * dir;
+    if (S.power && S.source !== 'idle') setOsd(osdFor().ch, 'PICTURE: ' + MODE_LABEL[S.mode]);
     refreshUI();
   }
   modeBtns.forEach(b => b.addEventListener('click', () => {
     S.mode = b.dataset.mode;
-    S.knobRot += 45;
-    if (S.power && S.source !== 'idle') setOsd('CH 03', 'PICTURE: ' + S.mode.toUpperCase());
+    S.knobRot += 60;
+    if (S.power && S.source !== 'idle') setOsd(osdFor().ch, 'PICTURE: ' + MODE_LABEL[S.mode]);
     refreshUI();
   }));
   knobMode.addEventListener('click', () => cycleMode(1));
@@ -425,6 +482,7 @@
     // auto power on; start the demo groove unless running on the simulated signal
     if (!fake) { try { startDemoSynth(); } catch (e) {} }
     S.source = 'demo';
+    art.src = NOW_PLAYING.demo.img;
     powerOn();
   } else if (q.get('state') === 'idle') {
     S.source = 'idle';

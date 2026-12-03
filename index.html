@@ -27,8 +27,8 @@
   <section class="hero">
     <p class="eyebrow">AUDIO-REACTIVE WALLPAPER · CONCEPT DEMO</p>
     <h1>Your desktop,<br>on <span class="grad">channel 03.</span></h1>
-    <p class="sub">A retro TV that listens. When any app plays sound, the screen comes alive.
-       When everything goes quiet, it fades back to analog static.</p>
+    <p class="sub">A retro TV that listens. When an app plays something, the screen shows what is on.
+       When everything stops, it fades back to analog static.</p>
   </section>
 
   <section class="stage">
@@ -37,6 +37,7 @@
       <div class="tv-face">
         <div class="screen-bezel">
           <div class="screen" id="screen">
+            <img id="art" src="img/album-art.jpg" alt="">
             <canvas id="crt"></canvas>
             <div class="rgb-mask" aria-hidden="true"></div>
             <div class="scanlines" aria-hidden="true"></div>
@@ -48,11 +49,11 @@
           </div>
         </div>
         <aside class="tv-side">
-          <div class="side-label">CATHODE CR-77</div>
+          <div class="side-label">CATHODE CR-62</div>
           <div class="grille" aria-hidden="true"></div>
           <div class="knob-row">
             <button class="knob" id="knobMode" title="Picture mode" aria-label="Cycle picture mode"><i></i></button>
-            <span class="knob-cap">MODE</span>
+            <span class="knob-cap">PICTURE</span>
           </div>
           <div class="knob-row">
             <button class="knob" id="knobPower" title="Power" aria-label="Power"><i></i></button>
@@ -77,21 +78,20 @@
     <div class="ctl-group">
       <span class="ctl-label">PICTURE</span>
       <div class="pills" role="group" aria-label="Picture mode">
-        <button class="ctl" data-mode="mix">MIX</button>
-        <button class="ctl" data-mode="bars">SPECTRUM</button>
-        <button class="ctl" data-mode="scope">SCOPE</button>
+        <button class="ctl" data-mode="art">ARTWORK</button>
+        <button class="ctl" data-mode="meter">ART + METER</button>
+        <button class="ctl" data-mode="spectrum">SPECTRUM</button>
       </div>
     </div>
-    <p class="ctl-hint" id="hint">Press DEMO TRACK to wake the set. Audio starts after your click, browser rules.</p>
-  </section>
+    <p class="ctl-hint" id="hint">Press DEMO TRACK to wake the set. Audio starts after your click, browser rules.</p></section>
 
   <section class="cards">
     <article class="card">
       <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
         <path d="M4 10v4h3l5 4V6l-5 4H4z" stroke-linejoin="round"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" stroke-linecap="round"/>
       </svg>
-      <h2>Listens to everything</h2>
-      <p>Spotify, a video, a game. If an app makes sound, the picture reacts. Spectrum, waveform, or both at once.</p>
+      <h2>Shows what is on</h2>
+      <p>Spotify, a video, a game. Whatever plays, its artwork takes the screen, with the title up in the corner like a real set.</p>
     </article>
     <article class="card">
       <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
